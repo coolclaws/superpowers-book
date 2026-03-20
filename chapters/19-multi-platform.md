@@ -80,6 +80,39 @@ Gemini CLI 通过 `gemini-extension.json` 注册扩展：
 @./skills/using-superpowers/references/gemini-tools.md
 ```
 
+### 模块关系
+
+```
+多平台集成四层架构
+═══════════════════════════════════════════
+  Layer 1: 插件注册(平台发现 Superpowers)
+  ┌──────────┬──────────┬────────┬─────────┐
+  │Claude    │Cursor    │Codex   │Gemini   │
+  │hooks.json│hooks-    │符号链接 │gemini-  │
+  │          │cursor.json│       │extension│
+  └────┬─────┴────┬─────┴───┬────┴────┬────┘
+       │          │         │         │
+  Layer 2: 会话启动(注入元技能)
+  ┌────┴──────────┴─────────┘         │
+  │  hooks/session-start              │
+  │  (环境变量检测+条件输出)           │
+  └───────────┬───────────────────────┘
+              │          @引用(GEMINI.md)
+  Layer 3: 工具映射(统一语义)
+  ┌───────────┴───────────────────────┐
+  │ skills/using-superpowers/references│
+  │   ├── codex-tools.md              │
+  │   └── gemini-tools.md             │
+  └───────────┬───────────────────────┘
+              │
+  Layer 4: 运行时适配(进程/环境差异)
+  ┌───────────┴───────────────────────┐
+  │ run-hook.cmd(Windows/Unix polyglot)│
+  │ Visual Companion 启动模式适配      │
+  └───────────────────────────────────┘
+═══════════════════════════════════════════
+```
+
 ## session-start 脚本的平台适配
 
 `hooks/session-start` 是整个平台适配的核心枢纽。它读取 `using-superpowers` 技能的内容，将其序列化为 JSON，然后根据运行平台输出不同格式的上下文注入数据。
@@ -100,6 +133,10 @@ fi
 ```
 
 ### 为什么 Claude Code 和 Cursor 需要不同的输出格式
+
+### 设计取舍
+
+多平台集成选择了"多入口文件 + 统一核心内容"的架构，而非"统一适配层抽象"。统一适配层方案（类似于跨平台 UI 框架的做法）被否定的原因是：五个平台的插件机制差异太大——从 JSON hooks 到符号链接到 @ 引用语法——无法找到有意义的公共抽象。强行抽象只会增加复杂度而不减少工作量。当前方案的代价是每个平台有独立的入口文件需要维护，但这些文件都很小且很少变动；真正频繁变动的技能内容只有一份，修改一处所有平台受益。
 
 源码注释解释了这个微妙问题：`Claude Code reads BOTH fields without deduplication, so we must only emit the field consumed by the current platform to avoid double injection.` 如果对两个平台都输出两种格式，Claude Code 会读取两次，导致技能内容在上下文中重复出现，浪费宝贵的上下文窗口空间。
 

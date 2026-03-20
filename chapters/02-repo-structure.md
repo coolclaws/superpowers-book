@@ -27,6 +27,48 @@ superpowers/
 
 每个 AI 平台的插件机制完全不同。Claude Code 使用 `hooks.json` 加 Shell 脚本，Cursor 使用自己的 `plugin.json` 格式，OpenCode 使用 JavaScript ESM 插件，Gemini 使用 `@` 引用加扩展 JSON。Superpowers 没有试图抽象出统一的适配层，而是为每个平台提供原生的接入点。这种"多入口、一核心"的架构确保了 `skills/` 目录下的内容完全平台无关。
 
+### 核心流程
+
+```
+会话启动流程
+═══════════════════════════════════════════
+平台启动 +---> hooks/run-hook.cmd
+                    |
+                    +---> hooks/session-start
+                    |         |
+                    |         +---> 读取 SKILL.md
+                    |         +---> JSON 转义
+                    |         +---> 平台检测
+                    |                  |
+                    |     ┌────────────┼────────────┐
+                    |     ▼            ▼            ▼
+                    | Cursor       Claude Code   其他平台
+                    | additional   hookSpecific  additional
+                    | _context     Output        _context
+                    |
+                    +---> Agent 获得元技能上下文
+═══════════════════════════════════════════
+```
+
+### 模块关系
+
+```
+多入口、一核心架构
+═══════════════════════════════════════════
+  .claude-plugin/     ─┐
+  .cursor-plugin/     ─┤
+  .codex/             ─┼──► skills/  (平台无关核心)
+  .opencode/          ─┤       ├── using-superpowers/
+  gemini-extension.json┘       ├── brainstorming/
+                               ├── writing-plans/
+  hooks/                       ├── test-driven-development/
+    ├── hooks.json             ├── systematic-debugging/
+    ├── hooks-cursor.json      └── ... (14 个技能)
+    ├── run-hook.cmd
+    └── session-start
+═══════════════════════════════════════════
+```
+
 ## 插件注册机制
 
 ### Claude Code
@@ -120,6 +162,10 @@ elif [ -n "${CLAUDE_PLUGIN_ROOT:-}" ]; then
 ```
 
 Cursor 和 Claude Code 虽然都调用同一个脚本，但期望不同的 JSON 输出格式。脚本通过环境变量区分平台，输出对应格式。
+
+### 设计取舍
+
+session-start 脚本选择了"环境变量检测 + 条件输出"的方案，而非"为每个平台维护独立脚本"。替代方案的问题是：技能内容完全相同，多脚本意味着修改一处就需要同步多处。统一脚本的代价是检测逻辑稍显复杂，但保证了单点维护——修改 using-superpowers 的内容只需改一个文件。
 
 ## package.json 的双重角色
 

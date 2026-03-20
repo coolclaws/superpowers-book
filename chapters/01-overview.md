@@ -51,6 +51,46 @@ Superpowers 的核心理念是：**用声明式文档（Skills）控制 AI Agent
 | 工程 | `finishing-a-development-branch` | 分支收尾 |
 | 元技能 | `writing-skills` | 编写新技能 |
 
+### 模块关系
+
+```
+superpowers 技能协作矩阵
+═══════════════════════════════════════════
+  元技能层    using-superpowers ◄── session-start 注入
+                 │
+  设计层      brainstorming
+                 │
+  规划层      writing-plans
+                 │
+  执行层      subagent-driven ──┬── executing-plans
+                 │               └── parallel-agents
+  纪律层      TDD ─── debugging ─── verification
+                 │
+  协作层      requesting-review ◄──► receiving-review
+                 │
+  工程层      git-worktrees ──── finishing-branch
+                 │
+  扩展层      writing-skills
+═══════════════════════════════════════════
+```
+
+### 核心流程
+
+```
+用户消息 +---> using-superpowers(元技能)
+                    |
+                    +---> 技能匹配(1% 规则)
+                    |         |
+                    |         +---> brainstorming(设计)
+                    |         +---> writing-plans(规划)
+                    |         +---> subagent-driven(执行)
+                    |         +---> TDD / debugging(纪律)
+                    |
+                    +---> verification(验证)
+                    |
+                    +---> finishing-branch(收尾)
+```
+
 ## 铁律体系
 
 Superpowers 最独特的设计是其"铁律"（Iron Laws）体系。在 `skills/test-driven-development/SKILL.md` 中可以看到：
@@ -76,6 +116,10 @@ NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION EVIDENCE
 ### 为什么这样设计
 
 传统的 AI Agent 提示词往往只说"请遵循 TDD"，但 Superpowers 的作者发现这远远不够。Agent 会说"这个太简单不需要测试"、"我先写代码再补测试效果一样"——于是项目引入了压力测试驱动的技能编写方法（详见 `skills/writing-skills/SKILL.md`），用子代理模拟各种"偷懒场景"，把每个被发现的合理化借口写入技能文档，形成闭环防御。
+
+### 设计取舍
+
+Superpowers 选择了"铁律 + 合理化检测表"的刚性约束方案，而非"建议 + 最佳实践"的柔性引导方案。替代方案——如用评分机制激励 Agent 遵守规则——被否定的原因是 LLM 无法可靠地进行自我评分，且柔性规则在压力下几乎必然被绕过。刚性铁律的代价是偶尔的过度约束（对确实简单的任务也要走完整流程），但收益是消除了所有的灰色地带。
 
 ## 本章小结
 

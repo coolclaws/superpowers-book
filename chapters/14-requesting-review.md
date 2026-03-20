@@ -52,6 +52,50 @@ git diff {BASE_SHA}..{HEAD_SHA}
 
 这样审查者可以同时看到文件级别的变更概览和行级别的细节，比直接传递 diff 文本更灵活。审查者还能检查提交历史、查看中间状态，获得更完整的理解。
 
+### 核心流程
+
+```
+requesting-code-review 审查流程
+═══════════════════════════════════════════
+任务完成（触发审查）
+    │
+    ▼
+构造审查上下文
+    ├── WHAT_WAS_IMPLEMENTED
+    ├── PLAN_OR_REQUIREMENTS
+    ├── BASE_SHA / HEAD_SHA
+    └── DESCRIPTION
+    │
+    ▼
+派遣 code-reviewer 子代理
+    │
+    ▼
+审查五维评估
+    ├── Code Quality（分离/错误处理/类型安全/DRY）
+    ├── Architecture（设计/扩展性/性能/安全）
+    ├── Testing（真实逻辑/边界/集成）
+    ├── Requirements（需求覆盖/范围蔓延）
+    └── Production Readiness（迁移/兼容/文档）
+    │
+    ▼
+问题分级
+    ├── Critical ──► 立即修复
+    ├── Important ──► 继续前修复
+    └── Minor ──► 记录待后续
+    │
+    ▼
+有技术分歧? ──► 提供论据反驳
+    │
+    无
+    ▼
+修复完成，继续开发
+═══════════════════════════════════════════
+```
+
+### 设计取舍
+
+requesting-code-review 选择了"传递 SHA 范围让审查者自行 diff"而非"直接传递 diff 文本"。替代方案的问题是 diff 文本只展示行级变更，审查者无法查看完整文件上下文、提交历史或中间状态。SHA 方案的代价是审查者需要执行额外的 git 命令，但收益是审查者获得了更完整的视角——它可以运行 `git log`、查看特定文件的完整内容、甚至运行代码。这种设计体现了"给工具而非给结论"的原则。
+
 ## code-reviewer 子代理的评估维度
 
 `skills/requesting-code-review/code-reviewer.md` 中的 Review Checklist 定义了五个评估维度：

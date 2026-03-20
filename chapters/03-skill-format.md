@@ -80,6 +80,33 @@ What goes wrong + fixes
 
 文档结构从上到下对应"发现→评估→执行"的递进过程。把搜索关键词放在前面，把详细实现放在后面，确保 Agent 不会在无关技能上浪费上下文窗口。
 
+### 核心流程
+
+```
+Skill 发现与加载流程
+═══════════════════════════════════════════
+Agent 遇到任务
+    |
+    +---> 扫描 description 字段(CSO 关键词匹配)
+    |         |
+    |         +---> 命中? ── 否 ──► 跳过该 Skill
+    |         |
+    |         +---> 是
+    |                |
+    +---> 读取 Overview(判断相关性)
+    |         |
+    |         +---> 不相关 ──► 停止加载
+    |         |
+    |         +---> 相关
+    |                |
+    +---> 读取 Quick Reference(快速扫描)
+    |
+    +---> 加载 Implementation(实际执行)
+    |
+    +---> 按需加载支撑文件(> 100 行)
+═══════════════════════════════════════════
+```
+
 ## Claude Search Optimization 原则
 
 CSO 是 Superpowers 独创的概念，核心目标是让 Agent 能够**高效发现**正确的技能。`skills/writing-skills/SKILL.md` 列出了四条原则：
@@ -118,6 +145,10 @@ description: Use when tests have race conditions, timing dependencies, or pass/f
 - 入口级工作流：少于 150 词
 - 频繁加载的技能：少于 200 词
 - 其他技能：少于 500 词
+
+### 设计取舍
+
+Skill 格式选择了"只有两个 frontmatter 字段"的极简方案，而非像 OpenAPI 规范那样定义丰富的元数据（如 tags、category、platform、priority 等）。替代方案被否定的原因是：更多元数据意味着更多需要维护的一致性约束，而 Agent 发现技能只需要 name 和 description 两个维度。CSO 原则进一步约束了 description 的写法——只描述触发条件、不概述流程——这是从实际测试中发现的：Agent 会"偷懒"只读 description 就行动。
 
 ## 支撑文件组织
 

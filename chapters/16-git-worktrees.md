@@ -33,6 +33,10 @@ grep -i "worktree.*director" CLAUDE.md 2>/dev/null
 
 ### 为什么不让 Agent 自己决定
 
+### 设计取舍
+
+using-git-worktrees 选择了"三级优先级链 + 强制安全验证"的确定性方案，而非"让 Agent 根据项目情况智能选择"。替代方案的问题是 Agent 的每次会话都是无状态的——不同会话中的 Agent 可能做出不同的"合理"决定，导致同一项目出现多个 worktree 位置。三级优先级链的代价是 Agent 失去了灵活性，但收益是保证了项目内的一致性。.gitignore 验证是另一个"看似多余"的步骤，但忘记它的后果（worktree 内容污染 git status）在实践中反复出现。
+
 这个三级优先级的设计意图是**消除 Agent 的主观判断**。源码的 Common Mistakes 一节明确指出：`Assuming directory location → Creates inconsistency, violates project conventions`。每个 Agent 会话都是无状态的，让 Agent "自己选一个合理的位置"会导致同一个项目在不同会话中使用不同的 worktree 位置。
 
 ## 安全验证：.gitignore 检查
@@ -49,6 +53,48 @@ git check-ignore -q .worktrees 2>/dev/null || \
 全局目录（`~/.config/superpowers/worktrees`）则不需要此验证，因为它完全位于项目之外。这个区分体现了规则设计的精确性——不是一刀切地执行检查，而是根据实际风险调整验证级别。
 
 ## 创建五步流程
+
+### 核心流程
+
+```
+using-git-worktrees 创建流程
+═══════════════════════════════════════════
+触发 worktree 创建
+    │
+    ▼
+目录选择优先级
+    ├── 1. 检查 .worktrees/ 或 worktrees/
+    ├── 2. 检查 CLAUDE.md 偏好
+    └── 3. 询问用户
+    │
+    ▼
+安全验证: .gitignore 包含该目录?
+    │         │
+    │         +---> 否 ──► 立即修复并提交
+    │
+    ▼
+检测项目名
+    │
+    ▼
+git worktree add "$path" -b "$BRANCH_NAME"
+    │
+    ▼
+自动检测技术栈并安装依赖
+    ├── package.json  ──► npm install
+    ├── Cargo.toml    ──► cargo build
+    ├── requirements.txt ──► pip install
+    ├── pyproject.toml ──► poetry install
+    └── go.mod        ──► go mod download
+    │
+    ▼
+运行测试套件验证基线
+    │         │
+    │         +---> 失败 ──► 报告并询问是否继续
+    │
+    ▼
+报告就绪状态
+═══════════════════════════════════════════
+```
 
 ### 步骤一：检测项目名
 

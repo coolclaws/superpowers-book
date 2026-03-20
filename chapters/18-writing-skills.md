@@ -38,6 +38,37 @@ No exceptions:
 | 测试通过（GREEN） | Agent 在有技能时遵守规则 |
 | 重构（REFACTOR） | 封堵新发现的合理化漏洞 |
 
+### 核心流程
+
+```
+writing-skills TDD 循环
+═══════════════════════════════════════════
+确定需要新技能
+    │
+    ▼
+RED 阶段: 观察失败
+    ├── 编写压力场景(组合 3+ 压力类型)
+    ├── 运行无技能的子代理
+    └── 记录 Agent 的借口和违规行为
+    │
+    ▼
+GREEN 阶段: 编写最小技能
+    ├── 针对观察到的具体失败编写 SKILL.md
+    ├── 不为假设场景添加内容
+    └── 重新运行压力场景,确认通过
+    │
+    ▼
+REFACTOR 阶段: 封堵漏洞
+    ├── 添加显式否定("No exceptions")
+    ├── 更新合理化检测表
+    ├── 添加红旗清单
+    └── 更新 CSO description
+    │
+    ▼
+继续迭代(新的压力场景)
+═══════════════════════════════════════════
+```
+
 ## RED 阶段：观察失败
 
 `skills/writing-skills/testing-skills-with-subagents.md` 详细定义了如何编写压力场景。好的场景必须组合三种以上压力类型：
@@ -101,6 +132,10 @@ description: Use when executing plans - dispatches subagent per task
 description: Use when executing implementation plans with independent
             tasks in the current session
 ```
+
+### 设计取舍
+
+writing-skills 将 TDD 方法论从代码领域迁移到了文档领域，这本身就是一个非显而易见的设计选择。替代方案——如"基于最佳实践清单编写技能"或"参考现有技能模板"——被否定的原因是它们无法验证技能的实际效果。一个看起来措辞清晰的规则，Agent 可能找到十种方式绕过。TDD 方法的代价是技能编写周期更长（需要先运行压力测试），但收益是每条规则都经过实战验证。CSO 原则中"description 只写触发条件"这一规则更是来自一次真实的失败——当 description 概述了工作流时，Claude 直接按摘要行动跳过了完整文档。
 
 ## 流程图使用规范
 

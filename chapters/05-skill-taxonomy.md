@@ -115,6 +115,10 @@
 
 刚性只用于**违反规则的代价极高**的场景：跳过测试意味着 bug 进入生产环境，跳过根因分析意味着无止境的修修补补，跳过验证意味着对用户撒谎。
 
+### 设计取舍
+
+技能分类体系选择了"四类型 + 刚柔二维"的矩阵而非简单的"重要/不重要"二分法。替代方案的问题是：二分法无法区分"必须严格遵循的流程"（如 TDD）和"可以灵活适配的思维模式"（如设计模式）。四种类型（纪律型、技术型、模式型、参考型）描述了技能的本质差异，刚柔维度则独立地描述了执行弹性。这种正交设计让每个技能都有精确的定位，避免了"这个技能到底该严格执行还是灵活应用"的模糊地带。
+
 ## 技能协同网络
 
 14 个技能不是孤立的，它们形成一个有向图。核心工作流链路是：
@@ -131,6 +135,37 @@ brainstorming → writing-plans → subagent-driven-development → finishing-a-
 - 完成声明前必须经过 `verification-before-completion`
 
 这个网络的设计哲学是：**流程技能控制路径，纪律技能控制质量**。你可以沿着不同的路径走（brainstorming 或直接 writing-plans），但无论走哪条路，TDD 和 verification 都是不可绕过的关卡。
+
+### 核心流程
+
+```
+技能协同网络
+═══════════════════════════════════════════
+            using-superpowers
+                   │
+         ┌─────────┴─────────┐
+         ▼                   ▼
+   brainstorming        systematic-debugging
+         │                   │
+         ▼                   ▼
+   writing-plans        (修复后回归 TDD)
+         │
+    ┌────┴────┐
+    ▼         ▼
+subagent   executing     ◄── 平台不支持子代理时降级
+-driven    -plans
+    │         │
+    ├────┬────┘
+    ▼    ▼
+  TDD  verification ◄── 每个任务完成时检查
+    │
+    ▼
+requesting-review ──► receiving-review
+    │
+    ▼
+finishing-branch ──► git-worktrees(创建/清理)
+═══════════════════════════════════════════
+```
 
 ## 本章小结
 

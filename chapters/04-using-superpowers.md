@@ -67,6 +67,39 @@ This is not negotiable. This is not optional. You cannot rationalize your way ou
 
 如果 Agent 准备进入规划模式但还没有经过 brainstorming，它必须先调用 brainstorming 技能。这确保了设计永远先于实现。
 
+### 核心流程
+
+```
+using-superpowers 技能调度流程
+═══════════════════════════════════════════
+收到用户消息
+    |
+    +---> 即将进入 PlanMode?
+    |         |
+    |         +---> 已 brainstorming? ── 否 ──► 调用 brainstorming
+    |         |
+    |         +---> 是 ──► 继续
+    |
+    +---> 有技能可能适用?(1% 规则)
+    |         |
+    |         +---> 否 ──► 直接回复用户
+    |         |
+    |         +---> 是
+    |                |
+    +---> 调用 Skill 工具
+    |
+    +---> 宣告 "Using [skill] to [purpose]"
+    |
+    +---> 技能含检查清单?
+    |         |
+    |         +---> 是 ──► 创建 TodoWrite 任务
+    |         |
+    |         +---> 否
+    |
+    +---> 精确遵循技能指令
+═══════════════════════════════════════════
+```
+
 ## Red Flags 合理化检测表
 
 这是 Superpowers 最精彩的设计之一。`using-superpowers` 列出了 12 种 Agent 可能用来跳过技能检查的"内心独白"，并逐一反驳：
@@ -86,6 +119,10 @@ This is not negotiable. This is not optional. You cannot rationalize your way ou
 ### 为什么需要如此详尽的反驳表
 
 这张表不是凭空设计的。根据 `skills/writing-skills/SKILL.md` 中描述的技能编写方法，每个 Skill 都经过"压力测试"：用子代理模拟各种场景，记录 Agent 用来逃避规则的每一句话，然后把这些话写入文档作为明确的反驳。表中的每一行都是一次真实的"越狱尝试"的战利品。
+
+### 设计取舍
+
+using-superpowers 选择了"1% 阈值"而非更合理的"50% 阈值"或"Agent 自主判断"。这个看似极端的阈值是刻意设计的：在实测中发现，给 Agent 判断空间（如 50% 阈值）会导致它在大多数场景下判定"不需要技能"，因为 Agent 天然倾向于直接行动而非走流程。1% 阈值实质上等同于"除非你绝对确定没有适用技能，否则必须检查"。代价是偶尔多一次不必要的 Skill 工具调用，收益是几乎不可能漏掉适用的技能。
 
 ## 技能优先级与技能类型
 
